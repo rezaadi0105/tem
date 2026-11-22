@@ -1,0 +1,34 @@
+CACHE MANIFEST
+# v1
+# Generated on 2027-01-01 14:12:26.981837
+
+CACHE:
+cache.html
+index.html
+payloads/bins/app2usb.bin
+payloads/bins/dbbackup.bin
+payloads/bins/dbrebuild.bin
+payloads/bins/dbrestore.bin
+payloads/bins/disableaslr.bin
+payloads/bins/disableupdates.bin
+payloads/bins/enupdates.bin
+payloads/bins/ftp.bin
+payloads/bins/historyblocker.bin
+payloads/fanthreshold/fan70.bin
+payloads/fanthreshold/fan72.bin
+payloads/fanthreshold/fan75.bin
+payloads/fanthreshold/fan77.bin
+payloads/fanthreshold/fan80.bin
+payloads/hen/goldhen.bin
+payloads/hen/nexhen.bin
+src/kernel.js
+src/main.js
+src/misc.js
+src/ps4/afterglow.js
+src/ps4/impl.js
+src/thread.js
+src/userland.js
+src/worker.js
+
+NETWORK:
+*
