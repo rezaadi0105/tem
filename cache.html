@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html manifest="wobkot.cache">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wobkot Offline Cache</title>
+<style>
+  :root {
+    --bg: #07131a;
+    --panel: #0d1f2a;
+    --border: rgba(56, 189, 248, 0.25);
+    --text: #e6f1f8;
+    --muted: #7fa0b5;
+    --accent: #22d3ee;
+    --ok: #34d399;
+    --err: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 15%, #102a3a 0%, var(--bg) 70%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 28px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.08em; color: #fff; }
+  .pill { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--accent); font-size: 11px; }
+  .wrap {
+    height: calc(100% - 58px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 540px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 30px 28px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .pct {
+    font-size: 44px;
+    font-weight: 700;
+    margin: 8px 0 14px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-feature-settings: "tnum";
+    font-feature-settings: "tnum";
+  }
+  .bar {
+    height: 10px;
+    width: 100%;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, var(--ok));
+    -webkit-transition: width 0.2s ease;
+    transition: width 0.2s ease;
+  }
+  .status { margin-top: 16px; font-size: 16px; color: var(--text); }
+  .sub { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .steps {
+    margin-top: 22px;
+    text-align: left;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding-top: 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+  }
+  .step-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+  }
+  .done { color: var(--ok); }
+  .err { color: var(--err); }
+  @-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin {
+    -webkit-animation: spin 1s linear infinite;
+    animation: spin 1s linear infinite;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span>WOBKOT</span>
+      <span class="pill">OFFLINE CACHE</span>
+    </div>
+    <div id="stateTag">STATUS: INITIALIZING</div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="sub">Manifest: <code>wobkot.cache</code></div>
+      <div id="pct" class="pct">0%</div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div id="msgs" class="status">Preparing offline cache...</div>
+      <div class="sub">Keep browser open until installation finishes.</div>
+      <div class="steps">
+        <div class="step" id="s1">
+          <span class="step-ico" id="s1Icon"></span>
+          <span id="s1Text">Checking manifest</span>
+        </div>
+        <div class="step" id="s2">
+          <span class="step-ico" id="s2Icon"></span>
+          <span id="s2Text">Downloading cached assets</span>
+        </div>
+        <div class="step" id="s3">
+          <span class="step-ico" id="s3Icon"></span>
+          <span id="s3Text">Finalizing offline store</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      try {
+        if (history.replaceState) history.replaceState(null, null, "index.html");
+      } catch (e) {}
+
+      var pctEl = document.getElementById("pct");
+      var barEl = document.getElementById("barFill");
+      var msgEl = document.getElementById("msgs");
+      var tagEl = document.getElementById("stateTag");
+
+      var s1 = document.getElementById("s1");
+      var s1Icon = document.getElementById("s1Icon");
+      var s1Text = document.getElementById("s1Text");
+
+      var s2 = document.getElementById("s2");
+      var s2Icon = document.getElementById("s2Icon");
+      var s2Text = document.getElementById("s2Text");
+
+      var s3 = document.getElementById("s3");
+      var s3Icon = document.getElementById("s3Icon");
+      var s3Text = document.getElementById("s3Text");
+
+      function svgIcon(type) {
+        if (type === "done") {
+          return '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#34d399" stroke-width="2.2"><path d="M3 8.5l3.2 3.2L13 4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        }
+        if (type === "loading") {
+          return '<svg class="spin" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#22d3ee" stroke-width="2.2"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" stroke-linecap="round"/></svg>';
+        }
+        if (type === "error") {
+          return '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#f87171" stroke-width="2.2"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>';
+        }
+        return '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#7fa0b5" stroke-width="1.8"><circle cx="8" cy="8" r="5"/></svg>';
+      }
+
+      function setStep(rowEl, iconEl, textEl, state, label, cls) {
+        iconEl.innerHTML = svgIcon(state);
+        if (label) textEl.textContent = label;
+        rowEl.className = "step" + (cls ? " " + cls : "");
+      }
+
+      function setPct(n) {
+        var v = Math.max(0, Math.min(100, n));
+        pctEl.textContent = v + "%";
+        barEl.style.width = v + "%";
+      }
+
+      // Initial step icons
+      setStep(s1, s1Icon, s1Text, "idle");
+      setStep(s2, s2Icon, s2Text, "idle");
+      setStep(s3, s3Icon, s3Text, "idle");
+
+      var ac = window.applicationCache;
+      if (!ac) {
+        tagEl.textContent = "STATUS: UNSUPPORTED";
+        msgEl.className = "status err";
+        msgEl.textContent = "applicationCache not available in this browser.";
+        setStep(s1, s1Icon, s1Text, "error", "Manifest unavailable", "err");
+        return;
+      }
+
+      ac.addEventListener("checking", function () {
+        tagEl.textContent = "STATUS: CHECKING";
+        setStep(s1, s1Icon, s1Text, "loading", "Checking manifest...", "");
+      }, false);
+
+      ac.addEventListener("downloading", function () {
+        tagEl.textContent = "STATUS: INSTALLING";
+        setStep(s1, s1Icon, s1Text, "done", "Manifest verified", "done");
+        setStep(s2, s2Icon, s2Text, "loading", "Downloading cached assets...", "");
+        msgEl.textContent = "Installing Offline Cache...";
+      }, false);
+
+      ac.addEventListener("progress", function (e) {
+        setStep(s1, s1Icon, s1Text, "done", "Manifest verified", "done");
+        if (e && e.total > 0) {
+          var p = Math.round((e.loaded / e.total) * 100);
+          setPct(p);
+          setStep(s2, s2Icon, s2Text, "loading", "Downloading assets (" + p + "%)", "");
+          msgEl.textContent = "Installing Offline Cache... " + p + "%";
+        }
+      }, false);
+
+      function finish(label) {
+        setPct(100);
+        tagEl.textContent = "STATUS: CACHED";
+        setStep(s1, s1Icon, s1Text, "done", "Manifest verified", "done");
+        setStep(s2, s2Icon, s2Text, "done", "Assets cached", "done");
+        setStep(s3, s3Icon, s3Text, "done", "Ready offline", "done");
+        msgEl.className = "status done";
+        msgEl.textContent = label;
+        setTimeout(function () {
+          msgEl.className = "status";
+          msgEl.textContent = "Close and re-open your browser to use offline.";
+        }, 1800);
+      }
+
+      ac.addEventListener("cached", function () { finish("Cache Installed Successfully"); }, false);
+      ac.addEventListener("updateready", function () {
+        try { ac.swapCache(); } catch (e) {}
+        finish("Cache Updated Successfully");
+      }, false);
+      ac.addEventListener("noupdate", function () { finish("Cache Already Up to Date"); }, false);
+      ac.addEventListener("error", function () {
+        tagEl.textContent = "STATUS: ERROR";
+        msgEl.className = "status err";
+        msgEl.textContent = "Cache failed. Check host/manifest and reload.";
+        setStep(s2, s2Icon, s2Text, "error", "Cache download failed", "err");
+      }, false);
+    })();
+  </script>
+</body>
+</html>
