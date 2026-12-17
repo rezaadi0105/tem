@@ -180,6 +180,10 @@ async function load_bin() {
   logger.info(`Loading payload: ${payloadPath}`);
   const bin_u8 = await load_file(payloadPath);
 
+  if (!bin_u8 || bin_u8.length === 0) {
+    throw new Error(`Payload is empty: ${payloadPath}`);
+  }
+
   const size = bin_u8.length.alignUp(PAGE_SIZE);
   const prot = PROT_READ | PROT_WRITE | PROT_EXEC;
   const flags = MAP_PRIVATE | MAP_ANONYMOUS;
@@ -193,29 +197,38 @@ async function load_bin() {
   mem.copy(entry_addr, bin_u8.buffer.data(), bin_u8.length);
 
   const pthread_addr_addr = mem.alloc(8);
-
-  if (fn.pthread_create.invoke(pthread_addr_addr, 0, entry_addr, 0)) {
-    throw new Error('Unable to create bin thread !!');
-  }
-
-  const pthread_addr = arw.view(pthread_addr_addr).getBInt(0, true);
-  const pthread_id = arw.view(pthread_addr).getBInt(0, true);
-
-  logger.info(`Created bin thread with id ${pthread_id} !!`);
-
   const ret_addr = mem.alloc(8);
 
-  if (fn.pthread_join.invoke(pthread_addr, ret_addr)) {
-    throw new Error(`Unable to join thread ${pthread_id} !!`);
+  let ret = 0;
+  try {
+    if (fn.pthread_create.invoke(pthread_addr_addr, 0, entry_addr, 0)) {
+      throw new Error('Unable to create bin thread !!');
+    }
+
+    const pthread_addr = arw.view(pthread_addr_addr).getBInt(0, true);
+    const pthread_id = arw.view(pthread_addr).getBInt(0, true);
+
+    logger.info(`Created bin thread with id ${pthread_id} !!`);
+
+    if (fn.pthread_join.invoke(pthread_addr, ret_addr)) {
+      throw new Error(`Unable to join thread ${pthread_id} !!`);
+    }
+
+    ret = arw.view(ret_addr).getInt32(0, true);
+    logger.info(`bin returned ${ret} !!`);
+  } finally {
+    mem.free(ret_addr);
+    mem.free(pthread_addr_addr);
   }
 
-  const ret = arw.view(ret_addr).getInt32(0, true);
+  // Give the event loop a brief moment before invoking the UI callback
+  await new Promise((resolve) => setTimeout(resolve, 20));
 
-  logger.info(`bin returned ${ret} !!`);
+  if (typeof window !== 'undefined' && typeof window.wobkotExploitSuccess === 'function') {
+    window.wobkotExploitSuccess('Payload injected');
+  }
 
-  mem.free(pthread_addr_addr);
-
-  window.wobkotExploitSuccess('Payload injected');
+  return ret;
 }
 
 const impl_map = {
